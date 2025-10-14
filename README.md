@@ -1,16 +1,21 @@
-# example
+# Connectivity Aware Flutter App
 
-A new Flutter project.
+This is a Flutter project that demonstrates how to detect slow or offline internet connections and notify the user with a banner.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- **Connectivity Status:** The app continuously monitors the internet connectivity status.
+- **Status Banners:**
+  - A **red banner** is displayed at the bottom of the screen when the internet connection is **offline**.
+  - An **orange banner** is displayed when the internet connection is **slow**.
+- **Wrapper Widget:** The connectivity detection logic is wrapped in a `ConnectivityBannerWrapper` widget, making it easy to integrate into any Flutter app.
 
-A few resources to get you started if this is your first Flutter project:
+## How it works
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+The app uses the `connectivity_plus` package to listen for connectivity changes. It also periodically checks the connection by making a request to `google.com/generate_204`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- If the device is offline, the status is set to `offline`.
+- If the request to Google takes longer than 2 seconds, the status is set to `slow`.
+- Otherwise, the status is `online`.
+
+The `ConnectivityBannerWrapper` widget listens to the connectivity status stream and displays a `SnackBar` with the appropriate color and message.
