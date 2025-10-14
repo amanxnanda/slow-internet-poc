@@ -3,26 +3,33 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
+/// Interval to recheck the internet connection
+const _checkInterval = Duration(seconds: 5);
+
+/// Duration to wait for a response before considering the request failed
+const _idleTimeout = Duration(seconds: 1);
+
+/// Duration after which the connection is considered slow
+const _timeoutDuration = Duration(seconds: 1);
+
 enum ConnectivityStatus { online, slow, offline }
 
-class _CertFreeHttp extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
-  }
-}
-
 class InternetConnectivityService {
+  InternetConnectivityService({HttpClient? httpClient, Connectivity? connectivity})
+    : _connectivity = connectivity ?? Connectivity(),
+      _httpClient = httpClient ?? (HttpClient()..badCertificateCallback = (_, __, ___) => true);
+
+  final HttpClient _httpClient;
+  final Connectivity _connectivity;
+
   final _controller = StreamController<ConnectivityStatus>.broadcast();
   Stream<ConnectivityStatus> get connectivityStream => _controller.stream;
 
-  final Connectivity _connectivity = Connectivity();
   Timer? _timer;
 
   void initialize() {
     _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _updateConnectionStatus([]));
+    _timer = Timer.periodic(_checkInterval, (_) => _updateConnectionStatus([]));
     _updateConnectionStatus([]);
   }
 
@@ -39,14 +46,12 @@ class InternetConnectivityService {
     try {
       final stopwatch = Stopwatch()..start();
 
-      final client = _CertFreeHttp().createHttpClient(null);
-
-      final request = await client.getUrl(Uri.parse('https://google.com/generate_204'));
-      final response = await request.close().timeout(const Duration(seconds: 5));
+      final request = await _httpClient.getUrl(Uri.parse('https://google.com/generate_204'));
+      final response = await request.close().timeout(_idleTimeout);
       stopwatch.stop();
 
       if (response.statusCode == 204) {
-        if (stopwatch.elapsedMilliseconds > 2000) {
+        if (stopwatch.elapsedMilliseconds > _timeoutDuration.inMilliseconds) {
           _controller.sink.add(ConnectivityStatus.slow);
         } else {
           _controller.sink.add(ConnectivityStatus.online);
