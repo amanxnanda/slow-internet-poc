@@ -1,0 +1,30 @@
+name: Require PR Milestone
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+    branches:
+      - main
+
+jobs:
+  require-pr-milestone:
+    name: Require milestone on PR
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Validate milestone presence
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (!pr) {
+              core.setFailed("Not a pull request event.");
+              return;
+            }
+
+            if (!pr.milestone) {
+              core.setFailed("Milestone is required before merging this PR.");
+            } else {
+              console.log(`Milestone set: ${pr.milestone.title}`);
+            }
