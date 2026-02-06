@@ -1,6 +1,7 @@
 # Connectivity Aware Flutter App
 
 ## Saul Goodman
+## Jimmy McGill
 This is a Flutter project that demonstrates how to detect slow or offline internet connections and notify the user with a banner.
 
 ## Features
